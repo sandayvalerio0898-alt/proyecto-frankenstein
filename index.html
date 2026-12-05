@@ -853,8 +853,8 @@ const LG=Array.from({length:GN*GN},()=>[]);
 function lootName(it){return it.k==='g'?GRN[it.t]+(it.n>1?' x'+it.n:''):it.k==='w'?WP[it.t].n:it.k==='a'?`${it.n} ${AMN[it.t]}`:it.k==='v'?`Chaleco nivel ${it.t}`:it.k==='h'?`Casco nivel ${it.t}`:it.t==='k'?'Botiquín':`${it.n} vendas`;}
 function lootColor(it){return it.k==='g'?(it.t==='f'?'#9acd32':'#cfd8dc'):it.k==='w'?WP[it.t].col:it.k==='a'?AMC[it.t]:it.k==='v'||it.k==='h'?LVC[it.t]:it.t==='k'?'#ff4d4d':'#f5f5f5';}
 let RPG_GEO=null;const ZERO=new THREE.Matrix4().makeScale(0,0,0);const _M=new THREE.Matrix4(),_Q=new THREE.Quaternion(),_E=new THREE.Euler(),_V=new THREE.Vector3(),_S=new THREE.Vector3(),_RM=new THREE.Matrix4();
-function spawnItem(k,t,n,x,y,z,u){const mk=k==='w'&&t===5&&lootMeshes.p&&lootMeshes.p.free.length?'p':k==='w'&&lootMeshes.r&&LONG[t]&&lootMeshes.r.free.length?'r':k;const L=lootMeshes[mk];if(!L.free.length||!ringFree.length)return null;const it={k,mk,t,n,x,y,z,mi:L.free.pop(),ri:ringFree.pop(),alive:true,ph:Math.random()*6,u:u??(NET.me+'_'+(++netUid))};lootByU.set(it.u,it);
- L.mesh.setColorAt(it.mi,_c.set(mk==='r'||mk==='p'?'#ffffff':lootColor(it)));L.mesh.instanceColor.needsUpdate=true;ringMesh.setColorAt(it.ri,_c.set(lootColor(it)).multiplyScalar(.9));ringMesh.instanceColor.needsUpdate=true;
+function spawnItem(k,t,n,x,y,z,u){const mk=k==='w'&&lootMeshes['w'+t]&&lootMeshes['w'+t].free.length?'w'+t:k==='w'&&t===5&&lootMeshes.p&&lootMeshes.p.free.length?'p':k==='w'&&lootMeshes.r&&LONG[t]&&lootMeshes.r.free.length?'r':k;const L=lootMeshes[mk];if(!L.free.length||!ringFree.length)return null;const it={k,mk,t,n,x,y,z,mi:L.free.pop(),ri:ringFree.pop(),alive:true,ph:Math.random()*6,u:u??(NET.me+'_'+(++netUid))};lootByU.set(it.u,it);
+ L.mesh.setColorAt(it.mi,_c.set(mk==='r'||mk==='p'||mk.length===2||L.white?'#ffffff':lootColor(it)));L.mesh.instanceColor.needsUpdate=true;ringMesh.setColorAt(it.ri,_c.set(lootColor(it)).multiplyScalar(.9));ringMesh.instanceColor.needsUpdate=true;
  _M.makeTranslation(x,y+.03,z);ringMesh.setMatrixAt(it.ri,_M);ringMesh.instanceMatrix.needsUpdate=true;loot.push(it);LG[ci(z)*GN+ci(x)].push(it);return it;}
 function removeItem(it){it.alive=false;const L=lootMeshes[it.mk||it.k];L.mesh.setMatrixAt(it.mi,ZERO);L.free.push(it.mi);ringMesh.setMatrixAt(it.ri,ZERO);ringFree.push(it.ri);ringMesh.instanceMatrix.needsUpdate=true;L.mesh.instanceMatrix.needsUpdate=true;
  const c=LG[ci(it.z)*GN+ci(it.x)];const i=c.indexOf(it);if(i>=0)c.splice(i,1);}
@@ -921,7 +921,7 @@ function resetChests(){for(const c of chests){c.open=0;c.opened=false;}drawChest
 function drawChests(all,dt=0){if(!chestBody)return;const M=new THREE.Matrix4(),L=new THREE.Matrix4(),T=new THREE.Matrix4();
  for(const c of chests){if(!all&&!(c.opened&&c.open<1))continue;if(c.opened)c.open=Math.min(1,c.open+dt*3);
   EE.set(0,c.ry,0,'YXZ');QQ.setFromEuler(EE);VV.set(c.x,c.y,c.z);SS.set(1,1,1);M.compose(VV,QQ,SS);chestBody.setMatrixAt(c.i,M);chestTrim.setMatrixAt(c.i,M);
-  EE.set(-c.open*1.75,0,0,'XYZ');QQ.setFromEuler(EE);VV.set(0,.46,-.28);L.compose(VV,QQ,SS);T.multiplyMatrices(M,L);chestLid.setMatrixAt(c.i,T);chestLidTrim.setMatrixAt(c.i,T);}
+  EE.set(-c.open*1.75,0,0,'XYZ');QQ.setFromEuler(EE);VV.set(0,CH_PIV.y,CH_PIV.z);L.compose(VV,QQ,SS);T.multiplyMatrices(M,L);chestLid.setMatrixAt(c.i,T);chestLidTrim.setMatrixAt(c.i,T);}
  for(const m of [chestBody,chestLid,chestTrim,chestLidTrim])m.instanceMatrix.needsUpdate=true;}
 function nearChest(c,r){let best=null,bd=r*r;for(let i=ci(c.z-r);i<=ci(c.z+r);i++)for(let j=ci(c.x-r);j<=ci(c.x+r);j++)for(const ch of CHG_[i*GN+j]){if(ch.opened||Math.abs(ch.y-c.y)>1.8)continue;const d=(ch.x-c.x)**2+(ch.z-c.z)**2;if(d<bd){bd=d;best=ch;}}return best;}
 function openChest(c,ch,remote){if(ch.opened)return;ch.opened=true;if(remote){const dp=Math.hypot(ch.x-camera.position.x,ch.z-camera.position.z);if(dp<40)chime(1-dp/40);lootKey='';return;}nsend({t:'ch',i:ch.i});if(c===player)msAdd('ch');const fx=Math.sin(ch.ry),fz=Math.cos(ch.ry);const X=ch.x+fx*1.1,Z=ch.z+fz*1.1,Y=ch.y;
@@ -1251,7 +1251,7 @@ function drawChars(dt){const cam=camera.position;const NP=PARTN.length;
  for(const m of charMeshes)m.instanceMatrix.needsUpdate=true;chuteMesh.instanceMatrix.needsUpdate=true;}
 
 function drawLoot(){const t=time.value;for(const k in lootMeshes)lootMeshes[k].mesh.instanceMatrix.needsUpdate=true;
- for(const it of loot){if(!it.alive)continue;const m=lootMeshes[it.mk||it.k].mesh;const r_=it.mk==='r';EE.set(0,t*1.2+it.ph,r_?.15:0,'YXZ');QQ.setFromEuler(EE);VV.set(it.x,it.y+(r_?.45:.32)+Math.sin(t*2+it.ph)*.06,it.z);const sc=r_?LONG[it.t]:1;SS.set(sc,sc,sc);_M.compose(VV,QQ,SS);m.setMatrixAt(it.mi,_M);}}
+ for(const it of loot){if(!it.alive)continue;const m=lootMeshes[it.mk||it.k].mesh;const r_=it.mk==='r'||(it.mk&&it.mk.length===2&&it.mk[0]==='w');EE.set(0,t*1.2+it.ph,r_?.15:0,'YXZ');QQ.setFromEuler(EE);VV.set(it.x,it.y+(r_?.45:.32)+Math.sin(t*2+it.ph)*.06,it.z);const sc=it.mk==='r'?LONG[it.t]:1;SS.set(sc,sc,sc);_M.compose(VV,QQ,SS);m.setMatrixAt(it.mi,_M);}}
 
 
 // ---------- personajes de alta calidad (modelo 3D con esqueleto) ----------
@@ -1262,12 +1262,41 @@ const HQN=22,HQR=48;const HATGEO=(()=>{const P=[];const ni=g=>{P.push(g.toNonInd
  {const g=new THREE.SphereGeometry(.017,8,6);g.translate(0,.124,-.018);ni(g);}
  return mergeGeometries(P);})();
 let hqTpl=null,hqClip=null,rifleGeo=null,rifleMat=null;const LONG={1:.82,2:1,4:1.18};const hqPool=[];let hqGunGeo=null,hqGunMat=null;
+
+// ---------- modelos 3D de Higgsfield (armas, carro, cofre, balas, botiquín) ----------
+const WFILE={0:'m_pistola',3:'m_escopeta',4:'m_sniper',5:'m_rpg'},WLEN={0:.27,3:.98,4:1.24,5:1.18},WGRIP={0:[.6,-.2],3:[.32,0],4:[.48,0],5:[.5,-.3]};
+const WMOD={};let CH_PIV={y:.46,z:-.28};
+async function loadB64(n){const m=await import(new URL(n+'.js',location.href).href);const b=Uint8Array.from(atob(m.default),ch=>ch.charCodeAt(0));return new GLTFLoader().parseAsync(b.buffer,'');}
+function firstMesh(g){let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});return me;}
+function lootInst(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,n);m.count=n;m.frustumCulled=false;m.castShadow=true;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);for(let i=0;i<n;i++){m.setMatrixAt(i,ZERO);m.setColorAt(i,_c.set('#ffffff'));}scene.add(m);return {mesh:m,free:Array.from({length:n},(_,i)=>n-1-i)};}
+async function loadModels(){
+ await Promise.all(Object.entries(WFILE).map(async([t,f])=>{t=+t;try{const g=await loadB64(f);const me=firstMesh(g);if(!me)return;const sc=WLEN[t]/1.9,[gx,gy]=WGRIP[t];
+   const geo=me.geometry.clone();geo.translate(-gx,-gy,0);geo.scale(sc,sc,sc);geo.rotateY(Math.PI/2);
+   const mat=me.material;mat.roughness=.5;mat.metalness=.3;const gl=me.geometry.clone();gl.computeBoundingBox();const cc=new THREE.Vector3();gl.boundingBox.getCenter(cc);gl.translate(-cc.x,-cc.y,-cc.z);gl.scale(sc,sc,sc);gl.rotateY(Math.PI/2);
+   WMOD[t]={geo,mat};lootMeshes['w'+t]=lootInst(gl,mat,t===5?200:400);
+   for(const h of hqPool){h.wm=h.wm||{};const m=new THREE.Mesh(geo,mat.clone());m.castShadow=true;m.visible=false;scene.add(m);h.wm[t]=m;h.gs=null;}}catch(e){console.warn('arma 3D',f,e);}}));
+ // carro
+ try{const g=await loadB64('m_carro');const me=firstMesh(g);if(me){const geo=me.geometry.clone();geo.computeBoundingBox();const bb=geo.boundingBox,sc=4.3/(bb.max.x-bb.min.x);geo.translate(-(bb.max.x+bb.min.x)/2,-bb.min.y,-(bb.max.z+bb.min.z)/2);geo.scale(sc,sc,sc);geo.rotateY(-Math.PI/2);
+   for(const c of cars){const mat=me.material.clone();mat.color.set(c.col||'#ffffff');mat.roughness=.35;mat.metalness=.35;while(c.m.children.length)c.m.remove(c.m.children[0]);const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;c.m.add(m);c.wheels=[];}}}catch(e){console.warn('carro 3D',e);}
+ // cofre: separo la tapa del cuerpo
+ try{const g=await loadB64('m_cofre');const me=firstMesh(g);if(me&&chestBody){let geo=me.geometry.index?me.geometry.toNonIndexed():me.geometry.clone();geo.computeBoundingBox();const bb=geo.boundingBox,sc=.92/(bb.max.x-bb.min.x);
+   geo.translate(-(bb.max.x+bb.min.x)/2,-bb.min.y,-(bb.max.z+bb.min.z)/2);geo.scale(sc,sc,sc);geo.computeBoundingBox();const H=geo.boundingBox.max.y,seam=H*.5,back=geo.boundingBox.min.z;
+   const split=(up)=>{const out=new THREE.BufferGeometry();const at=geo.attributes;const keep=[];const pos=at.position;for(let i=0;i<pos.count;i+=3){const cy=(pos.getY(i)+pos.getY(i+1)+pos.getY(i+2))/3;if((cy>seam)===up)keep.push(i,i+1,i+2);}
+    for(const k in at){const a=at[k],n=a.itemSize,arr=new a.array.constructor(keep.length*n);keep.forEach((v,j)=>{for(let q=0;q<n;q++)arr[j*n+q]=a.array[v*n+q];});out.setAttribute(k,new THREE.BufferAttribute(arr,n,a.normalized));}return out;};
+   const body=split(false),lid=split(true);lid.translate(0,-seam,-back);CH_PIV={y:seam,z:back};
+   const mat=me.material;mat.roughness=.55;mat.emissive=new THREE.Color('#ffae00');mat.emissiveMap=mat.map;mat.emissiveIntensity=.25;
+   chestBody.geometry=body;chestBody.material=mat;chestLid.geometry=lid;chestLid.material=mat;chestTrim.visible=false;chestLidTrim.visible=false;chestGlow.mat=mat;chestGlow.lo=.12;chestGlow.amp=.1;drawChests(true);}}catch(e){console.warn('cofre 3D',e);}
+ // balas y botiquín
+ for(const [k,f,w] of [['a','m_balas',.42],['m','m_botiquin',.38]]){try{const g=await loadB64(f);const me=firstMesh(g);if(!me)continue;const geo=me.geometry.clone();geo.computeBoundingBox();const bb=geo.boundingBox,sc=w/(bb.max.x-bb.min.x);
+   geo.translate(-(bb.max.x+bb.min.x)/2,-(bb.max.y+bb.min.y)/2,-(bb.max.z+bb.min.z)/2);geo.scale(sc,sc,sc);const L=lootMeshes[k];L.mesh.geometry=geo;L.mesh.material=me.material;L.white=true;
+   for(const it of loot)if(it.alive&&(it.mk||it.k)===k)L.mesh.setColorAt(it.mi,_c.set('#ffffff'));L.mesh.instanceColor.needsUpdate=true;}catch(e){console.warn('loot 3D',f,e);}}
+ window.FK&&(window.FK.models=Object.keys(WMOD));}
 async function loadHQ(){try{const mod=await import(new URL('char.js',location.href).href);const bin=Uint8Array.from(atob(mod.default),ch=>ch.charCodeAt(0));const g=await new GLTFLoader().parseAsync(bin.buffer,'');hqTpl=g.scene;hqClip=g.animations[0];
   for(const t of hqClip.tracks){if(/Hips\.position$/.test(t.name)){const v=t.values,x0=v[0],z0=v[2];for(let i=0;i<v.length;i+=3){v[i]=x0;v[i+2]=z0;}}}
   hqTpl.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;if(o.material){o.material.roughness=.78;o.material.metalness=0;}}});
   hqGunGeo=charMeshes[PI_.gun].geometry;hqGunMat=charMeshes[PI_.gun].material;
   try{const gm=await import(new URL('gun.js',location.href).href);const gb=Uint8Array.from(atob(gm.default),ch=>ch.charCodeAt(0));const gg=await new GLTFLoader().parseAsync(gb.buffer,'');
-   let mesh=null;gg.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o;});if(mesh){const geo=mesh.geometry.clone();geo.translate(.38,.04,0);geo.scale(.45,.45,.45);geo.rotateY(-Math.PI/2);
+   let mesh=null;gg.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o;});if(mesh){const geo=mesh.geometry.clone();geo.translate(-.36,.04,0);geo.scale(.45,.45,.45);geo.rotateY(Math.PI/2);
     rifleGeo=geo;rifleMat=mesh.material;rifleMat.roughness=.45;rifleMat.metalness=.35;
     const m=new THREE.InstancedMesh(geo,rifleMat,400);m.count=400;m.frustumCulled=false;m.castShadow=true;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);for(let i=0;i<400;i++){m.setMatrixAt(i,ZERO);m.setColorAt(i,_c.set('#ffffff'));}scene.add(m);lootMeshes.r={mesh:m,free:Array.from({length:400},(_,i)=>399-i)};}}
   catch(e){console.warn('rifle 3D no cargó',e);}
@@ -1276,7 +1305,7 @@ async function loadHQ(){try{const mod=await import(new URL('char.js',location.hr
    s.visible=false;scene.add(s);const hat=new THREE.Mesh(HATGEO,new THREE.MeshStandardMaterial({roughness:.6}));hat.castShadow=true;hat.visible=false;scene.add(hat);
    const rest=Object.values(B).map(b=>[b,b.quaternion.clone(),b.position.clone()]);
    hqPool.push({s,mixer,act,B,c:null,gun,rif,rpg,gunP:gun,hat,w:0,gs:null,rest});}
-  window.FK&&(window.FK.hq=hqPool);
+  window.FK&&(window.FK.hq=hqPool);loadModels();
  }catch(e){console.warn('Modelo HQ no cargó',e);}}
 const _a3=new THREE.Vector3(),_b3=new THREE.Vector3(),_hq1=new THREE.Quaternion(),_hq2=new THREE.Quaternion(),_hqp=new THREE.Quaternion(),_ax=new THREE.Vector3();
 function aimBone(b,ch,dir,w){if(!b||!ch||w<=0)return;b.getWorldPosition(_a3);ch.getWorldPosition(_b3);_b3.sub(_a3);if(_b3.lengthSq()<1e-8)return;_b3.normalize();
@@ -1294,8 +1323,8 @@ function placeHat(h){const c=h.c,hc=c&&c.alive&&c.cos&&c.cos[2]&&!c.helmet;if(!h
  EE.set(0,c.yaw,0,'YXZ');h.hat.quaternion.setFromEuler(EE);if(c.prone)h.hat.rotateX(-.3);h.hat.material.color.set(c.cos[2]);h.hat.visible=true;}
 function updateHQ(dt){for(const h of hqPool){if(h.hat&&!h.c)h.hat.visible=false;}for(const h of hqPool){const c=h.c;if(!c)continue;
  if(c===player&&camMode==='scope'){h.s.visible=false;h.gun.visible=false;continue;}h.s.visible=true;
- {const gs=(c.cos&&c.cos[3])||'';if(h.gs!==gs){h.gs=gs;for(const m of [h.gunP,h.rif,h.rpg]){if(!m)continue;const base=m===h.rpg?'#5a6b3a':m===h.rif?'#ffffff':'#2b2b2b';m.material.color.set(gs||base);m.material.emissive.set(gs==='#ffcf4a'?'#5a3d00':'#000000');m.material.metalness=gs==='#ffcf4a'?.85:(m===h.rif?.35:.5);}}
- h.gunP.scale.setScalar(1);const wt=c.weps[c.cur]?c.weps[c.cur].t:-1;const want=wt===5?h.rpg:(h.rif&&LONG[wt])?h.rif:h.gunP;if(want!==h.gun){h.gun.visible=false;h.gun=want;}if(h.rif&&want===h.rif)h.rif.scale.setScalar(LONG[wt]);}
+ {const gs=(c.cos&&c.cos[3])||'';if(h.gs!==gs){h.gs=gs;for(const m of [h.gunP,h.rif,h.rpg,...Object.values(h.wm||{})]){if(!m)continue;const base=m===h.rpg?'#5a6b3a':m===h.rif||(h.wm&&Object.values(h.wm).includes(m))?'#ffffff':'#2b2b2b';m.material.color.set(gs||base);m.material.emissive.set(gs==='#ffcf4a'?'#5a3d00':'#000000');m.material.metalness=gs==='#ffcf4a'?.85:(m===h.rif?.35:.5);}}
+ h.gunP.scale.setScalar(1);const wt=c.weps[c.cur]?c.weps[c.cur].t:-1;const want=(h.wm&&h.wm[wt])||(wt===5?h.rpg:(h.rif&&LONG[wt])?h.rif:h.gunP);if(want!==h.gun){h.gun.visible=false;h.gun=want;}if(h.rif&&want===h.rif)h.rif.scale.setScalar(LONG[wt]);}
  const dead=!c.alive,fall=dead?Math.min(1,c.dieT*2.5):0,ff=c.state==='fall',ch=c.state==='chute',air=ff||ch,pr=air?0:(c.prA||0),mv=dead||air?0:Math.min(1,c.move/5.5),cr=air?0:(c.crA||0)*(1-pr),gun=!!c.weps[c.cur]&&!dead&&!air;
  h.w=lerp(h.w,mv>.15&&pr<.5?1:0,Math.min(1,dt*8));h.act.setEffectiveWeight(h.w*(1-cr*.7));h.act.timeScale=clamp(c.move/5.2,.6,1.4);for(const r of h.rest){r[0].quaternion.copy(r[1]);r[0].position.copy(r[2]);}h.mixer.update(dt);
  const sy0=Math.sin(c.yaw),cy0=Math.cos(c.yaw);h.s.position.set(c.x-sy0*.85*pr,(c.ry??c.y)+fall*.12+pr*.16+(ff?.6:0),c.z-cy0*.85*pr);h.s.rotation.set(ff?1.25:-fall*1.45+pr*1.5,c.yaw,0,'YXZ');h.s.updateMatrixWorld(true);
@@ -1417,12 +1446,12 @@ function carMesh(col){const g=new THREE.Group();const body=new THREE.MeshStandar
 function initVehicles(){const spots=[];for(const r of roads){for(const k of [9,15]){const p=r[k],q=r[k+1];const yaw=Math.atan2(q.x-p.x,q.z-p.z);const ox=Math.cos(yaw)*2.3,oz=-Math.sin(yaw)*2.3;const x=p.x+ox,z=p.z+oz;if(terrainH(x,z)<1.2)continue;
   if(spots.some(s=>Math.hypot(s.x-x,s.z-z)<30))continue;spots.push({x,z,yaw});if(spots.length>=18)break;}if(spots.length>=18)break;}
  const COLS=['#d62828','#1d4ed8','#f2f2f2','#111111','#ffb703','#2a9d8f','#8338ec','#ff6b00'];
- spots.forEach((s,i)=>{const m=carMesh(COLS[i%COLS.length]);scene.add(m.g);cars.push({i,sx:s.x,sz:s.z,syaw:s.yaw,x:s.x,z:s.z,y:terrainH(s.x,s.z),yaw:s.yaw,sp:0,vy:0,drv:null,m:m.g,wheels:m.wheels,roll:0,steer:0,pitch:0,hitCd:{}});});
+ spots.forEach((s,i)=>{const m=carMesh(COLS[i%COLS.length]);scene.add(m.g);cars.push({i,col:COLS[i%COLS.length],sx:s.x,sz:s.z,syaw:s.yaw,x:s.x,z:s.z,y:terrainH(s.x,s.z),yaw:s.yaw,sp:0,vy:0,drv:null,m:m.g,wheels:m.wheels,roll:0,steer:0,pitch:0,hitCd:{}});});
  resetCars();}
 function resetCars(){for(const c of cars){c.x=c.sx;c.z=c.sz;c.yaw=c.syaw;c.sp=0;c.vy=0;c.drv=null;c.tx=null;c.y=groundAt(c.x,c.z,terrainH(c.x,c.z)+3);c.hitCd={};poseCar(c,0);}}
 function poseCar(c,dt){c.m.position.set(c.x,c.y,c.z);const f=1.6,fy=groundAt(c.x+Math.sin(c.yaw)*f,c.z+Math.cos(c.yaw)*f,c.y+.9),by=groundAt(c.x-Math.sin(c.yaw)*f,c.z-Math.cos(c.yaw)*f,c.y+.9);
  c.pitch=lerp(c.pitch,clamp(Math.atan2(by-fy,f*2),-.35,.35),Math.min(1,dt*8+.001));c.m.rotation.set(0,0,0);c.m.rotateY(c.yaw);c.m.rotateX(c.pitch);
- c.roll+=c.sp*dt/.38;for(let k=0;k<4;k++){const w=c.wheels[k];w.rotation.set(0,0,0);if(k%2===1)w.rotateY(c.steer*.45);w.rotateX(c.roll);}}
+ c.roll+=c.sp*dt/.38;for(let k=0;k<c.wheels.length;k++){const w=c.wheels[k];w.rotation.set(0,0,0);if(k%2===1)w.rotateY(c.steer*.45);w.rotateX(c.roll);}}
 function nearCar(p){let best=null,bd=3.4;for(const c of cars){if(c.drv)continue;const d=Math.hypot(c.x-p.x,c.z-p.z);if(d<bd&&Math.abs(c.y-p.y)<2){bd=d;best=c;}}return best;}
 function enterCar(p,c,remote){if(c.drv||p.car)return;c.drv=p;p.car=c;p.prone=p.crouch=false;p.revT=0;p.reloadT=0;p.healT=0;if(p===player){inp.crouch=inp.prone=false;$('bCrouch').classList.remove('on');$('bProne').classList.remove('on');setAim(false);camYaw=c.yaw;engineOn(true);}if(!remote)nsend({t:'ce',i:c.i,c:p.id});}
 function leaveCar(p,remote){const c=p.car;if(!c)return;c.drv=null;p.car=null;const sx=-Math.cos(c.yaw)*1.9,sz=Math.sin(c.yaw)*1.9;let x=c.x+sx,z=c.z+sz;if(groundAt(x,z,c.y+1)>c.y+1.2){x=c.x-sx;z=c.z-sz;}
@@ -1610,7 +1639,7 @@ function update(dt){time.value+=dt;
   for(const c of chars){if(!c.alive)continue;c.firing=false;if(NET.on&&(c.remote||(!NET.host&&c!==player))){netInterp(c,dt);if(NET.host&&c.remote)combatTick(c,dt);continue;}if(c.isBot)botFrame(c,dt);physics(c,dt);combatTick(c,dt);}
   netTick(dt);rocketTick(dt);zoneTick(dt);grenTick(dt);carTick(dt);
   zoneMesh.visible=zone.ph>=0;if(zone.ph>=0){zoneMesh.position.set(zone.cx,150,zone.cz);zoneMesh.scale.set(Math.max(.1,zone.r),1,Math.max(.1,zone.r));}
-  updateCamera(dt);assignHQ();drawChars(dt);updateHQ(dt);for(const h of hqPool)if(h.c)placeHat(h);for(const c of chars)if(c.cos&&c.alive)trailFx(c,dt);trailTick(dt);drawTags();drawLoot();drawChests(false,dt);if(chestGlow.mat)chestGlow.mat.emissiveIntensity=.35+.25*Math.sin(time.value*3);fxTick(dt);updateHUD(dt);pingTick(dt);
+  updateCamera(dt);assignHQ();drawChars(dt);updateHQ(dt);for(const h of hqPool)if(h.c)placeHat(h);for(const c of chars)if(c.cos&&c.alive)trailFx(c,dt);trailTick(dt);drawTags();drawLoot();drawChests(false,dt);if(chestGlow.mat)chestGlow.mat.emissiveIntensity=(chestGlow.lo??.35)+(chestGlow.amp??.25)*Math.sin(time.value*3);fxTick(dt);updateHUD(dt);pingTick(dt);
  }else if(mode==='end'){updateCamera(dt);for(const c of chars){if(!c.alive)continue;if(NET.on&&(c.remote||(!NET.host&&c!==player))){netInterp(c,dt);if(NET.host&&c.remote)combatTick(c,dt);continue;}if(c.isBot)botFrame(c,dt);physics(c,dt);combatTick(c,dt);}netTick(dt);rebuildCG();rocketTick(dt);zoneTick(dt);grenTick(dt);carTick(dt);specTick(dt);assignHQ();drawChars(dt);updateHQ(dt);for(const h of hqPool)if(h.c)placeHat(h);fxTick(dt);pingTick(dt);}
  else updateCamera(dt);
  // sombra sigue a la cámara
