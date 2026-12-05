@@ -972,7 +972,7 @@ function startMatch(data){
 let camYaw=0,camPitch=-.2;const inp={fire:false,aim:false,crouch:false,prone:false};const joy={id:null,x:0,y:0,sx:0,sy:0};const looks=new Map();const keys={};
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
 const ctl=$('ctl'),joyEl=$('joy');
-function look(dx,dy){const k=.0052*ST.sens*(inp.aim?(curW()?.scope?.25:.6):1);camYaw-=dx*k;camPitch=clamp(camPitch-dy*k,-1.25,1.05);}
+let lookAt_=0;function look(dx,dy){lookAt_=performance.now();const k=.0052*ST.sens*(inp.aim?(curW()?.scope?.25:.6):1);camYaw-=dx*k;camPitch=clamp(camPitch-dy*k,-1.25,1.05);}
 ctl.addEventListener('pointerdown',e=>{if(mode!=='play')return;e.preventDefault();
  if(e.pointerType==='mouse'){if(document.pointerLockElement!==ctl){try{const r=ctl.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(_){}}
   else if(e.button===0)inp.fire=true;else if(e.button===2)setAim(!inp.aim);return;}
@@ -1285,7 +1285,7 @@ async function loadModels(){
    WMOD[t]={geo,mat};lootMeshes['w'+t]=lootInst(gl,mat,t===5?200:400);
    for(const h of hqPool){h.wm=h.wm||{};const m=new THREE.Mesh(geo,mat.clone());m.castShadow=true;m.visible=false;scene.add(m);h.wm[t]=m;h.gs=null;}}catch(e){console.warn('arma 3D',f,e);}}));
  // carro
- try{const g=await loadB64('m_carro');const me=firstMesh(g);if(me){const geo=me.geometry.clone();geo.computeBoundingBox();const bb=geo.boundingBox,sc=4.3/(bb.max.x-bb.min.x);geo.translate(-(bb.max.x+bb.min.x)/2,-bb.min.y,-(bb.max.z+bb.min.z)/2);geo.scale(sc,sc,sc);geo.rotateY(-Math.PI/2);
+ try{const g=await loadB64('m_carro');const me=firstMesh(g);if(me){const geo=me.geometry.clone();geo.computeBoundingBox();const bb=geo.boundingBox,sc=4.3/(bb.max.x-bb.min.x);geo.translate(-(bb.max.x+bb.min.x)/2,-bb.min.y,-(bb.max.z+bb.min.z)/2);geo.scale(sc,sc,sc);geo.rotateY(Math.PI/2);
    for(const c of cars){const mat=me.material.clone();mat.color.set(c.col||'#ffffff');mat.roughness=.35;mat.metalness=.35;while(c.m.children.length)c.m.remove(c.m.children[0]);const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;c.m.add(m);c.wheels=[];}}}catch(e){console.warn('carro 3D',e);}
  // pickup para algunos carros
  try{const g=await loadB64('m_pickup');const me=firstMesh(g);if(me){const geo=me.geometry.clone();geo.computeBoundingBox();const bb=geo.boundingBox,sc=5.1/(bb.max.x-bb.min.x);geo.translate(-(bb.max.x+bb.min.x)/2,-bb.min.y,-(bb.max.z+bb.min.z)/2);geo.scale(sc,sc,sc);geo.rotateY(Math.PI/2);
@@ -1481,7 +1481,7 @@ function driveCar(p,dt){const c=p.car;const thr=clamp(p.jy||0,-1,1),st=clamp(p.j
  if(terrainH(nx,nz)<-.7){c.sp=0;}else{const q={x:nx,z:nz};collide(q,1.15,c.y+.25,c.y+1.5);const moved=Math.hypot(q.x-nx,q.z-nz);if(moved>.05){if(Math.abs(c.sp)>11)shake=Math.max(shake,.35);c.sp*=-.25;}const r=Math.hypot(q.x,q.z);if(r>HALF-15){q.x*=(HALF-15)/r;q.z*=(HALF-15)/r;c.sp*=.5;}c.x=q.x;c.z=q.z;}
  const g=groundAt(c.x,c.z,c.y+.85);c.vy-=21*dt;c.y+=c.vy*dt;if(c.y<=g){c.y=c.y<g-.6?g:lerp(c.y,g,Math.min(1,dt*18));c.vy=0;}
  poseCar(c,dt);p.x=c.x;p.z=c.z;p.y=c.y+.3;p.ry=p.y;p.vx=Math.sin(c.yaw)*c.sp;p.vz=Math.cos(c.yaw)*c.sp;p.vy=0;p.onGround=true;p.yaw=c.yaw;p.move=0;
- if(p===player){MS.drv+=Math.abs(c.sp)*dt;if(MS.drv>=50){msAdd('drv',Math.floor(MS.drv));MS.drv%=1;}camYaw=angLerp(camYaw,c.sp<-1?c.yaw:c.yaw,dt*(Math.abs(st)>.1?1.2:2.4));}
+ if(p===player){MS.drv+=Math.abs(c.sp)*dt;if(MS.drv>=50){msAdd('drv',Math.floor(MS.drv));MS.drv%=1;}if(performance.now()-lookAt_>2500&&Math.abs(c.sp)>2)camYaw=angLerp(camYaw,c.yaw,dt*1.6);}
  if(Math.abs(c.sp)>7){const now=matchT;for(const o of chars){if(o===p||!o.alive||o.state!=='ground'||o.car)continue;const d=Math.hypot(o.x-c.x,o.z-c.z);if(d>2||Math.abs(o.y-c.y)>1.6)continue;if((c.hitCd[o.id]||0)>now)continue;c.hitCd[o.id]=now+.8;
   const dm=Math.abs(c.sp)*4.6;if(NET.on&&!NET.host){if(p===player)netHit(o,dm,'Atropellado',false);}else damage(o,dm,p,'Atropellado',false);if(p===player){hitT=.2;sfx('hit',.6);}o.vx+=Math.sin(c.yaw)*c.sp*.6;o.vz+=Math.cos(c.yaw)*c.sp*.6;}}
  if(p===player)engineTick(c);}
