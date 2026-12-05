@@ -882,7 +882,7 @@ function startMatch(data){
   data.loot.forEach((a,k)=>spawnItem(a[0],a[1],a[2],a[3],a[4],a[5],k));Object.assign(planeS,data.plane);NET.team=!!data.team;}
  else{spawnAllLoot();loot.forEach((it,k)=>{lootByU.delete(it.u);it.u=k;lootByU.set(k,it);});
   const a=Math.random()*Math.PI*2;planeS.dx=Math.cos(a);planeS.dz=Math.sin(a);const off=MR(-120,120);planeS.sx=-planeS.dx*470-planeS.dz*off;planeS.sz=-planeS.dz*470+planeS.dx*off;}
- aliveCount=MAXC;matchT=0;planeS.t=0;planeS.dur=940/planeS.sp;planeS.active=true;
+ aliveCount=MAXC;matchT=0;annReset();planeS.t=0;planeS.dur=940/planeS.sp;planeS.active=true;
  for(const c of chars){c.state='plane';if(c.isBot){let tx,tz;if(Math.random()<.72){const p=mpick(POIS);tx=p.x+MR(-p.r,p.r)*.8;tz=p.z+MR(-p.r,p.r)*.8;}else{do{tx=MR(-300,300);tz=MR(-300,300);}while(terrainH(tx,tz)<2);}
   c.bot.drop={x:tx,z:tz};const t=((tx-planeS.sx)*planeS.dx+(tz-planeS.sz)*planeS.dz)/planeS.sp;c.bot.jumpT=clamp(t-MR(1,4),1.5,planeS.dur-1);}}
  Object.assign(zone,{cx:0,cz:0,r:620,ox:0,oz:0,or:620,nx:0,nz:0,nr:620,ph:-1,stage:'pre',t:22,dps:0});
@@ -931,9 +931,26 @@ function act(a){const p=player;if(!p)return;
 
 // ---------- audio ----------
 let AC=null,NB=null;
-function initAudio(){if(AC){AC.resume&&AC.resume();loadSounds();return;}try{AC=new(window.AudioContext||window.webkitAudioContext)();const L=AC.sampleRate*.6|0;NB=AC.createBuffer(1,L,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.2);loadSounds();}catch(e){AC=null;}}
+function initAudio(){if(AC){AC.resume&&AC.resume();loadSounds();loadVoz();return;}try{AC=new(window.AudioContext||window.webkitAudioContext)();const L=AC.sampleRate*.6|0;NB=AC.createBuffer(1,L,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.2);loadSounds();loadVoz();}catch(e){AC=null;}}
 const SND={},SNDF={l:'pistola',h:'rifle',s:'escopeta',sn:'sniper',boom:'explosion',glass:'cristal'};let voices=0;
 function loadSounds(){if(!AC)return;for(const k in SNDF){if(SND[k])continue;SND[k]='cargando';fetch('a/'+SNDF[k]+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no))).then(buf=>{SND[k]=buf;}).catch(()=>{delete SND[k];});}}
+const VOZ=['bienvenido','preparate','salta','zona','zonafinal','primera','doble','triple','imparable','quedan10','quedan5','duelo','eliminado','victoria','nivel'];const VB={};let vq=[],vplay=false,welcomed=false;
+function loadVoz(){if(!AC)return;for(const k of VOZ){if(VB[k])continue;VB[k]=1;fetch('a/v_'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no))).then(buf=>{VB[k]=buf;if(k==='bienvenido'&&!welcomed&&mode==='menu'){welcomed=true;say('bienvenido');}}).catch(()=>{delete VB[k];});}
+ if(!SND.wind){SND.wind=1;fetch('a/viento.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no))).then(buf=>{const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();src.buffer=buf;src.loop=true;src.loopStart=.06;src.loopEnd=buf.duration-.06;f.type='lowpass';f.frequency.value=800;g.gain.value=0;src.connect(f);f.connect(g);g.connect(AC.destination);src.start();SND.wind={f,g};}).catch(()=>{delete SND.wind;});}}
+function say(k){if(!AC||!(VB[k] instanceof AudioBuffer))return;if(vq.length>1)vq.shift();vq.push(k);if(!vplay)nextVoz();}
+function nextVoz(){const k=vq.shift();if(!k){vplay=false;return;}vplay=true;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=VB[k];g.gain.value=1;s.connect(g);g.connect(AC.destination);s.onended=()=>setTimeout(nextVoz,180);s.start();}
+const ANN={al:100,st:'',k:0,lastK:-99,streak:0,salta:false,prep:false};
+function annReset(){Object.assign(ANN,{al:100,st:'',k:0,lastK:-99,streak:0,salta:false,prep:false});vq=[];}
+function annTick(){if(mode!=='play'||!player)return;const p=player;
+ if(!ANN.prep&&planeS.t>.6){ANN.prep=true;if(!welcomed){welcomed=true;say('bienvenido');}say('preparate');}
+ if(!ANN.salta&&p.state==='plane'&&planeS.active&&planeS.t>=planeS.dur-9){ANN.salta=true;say('salta');}
+ if(zone.stage!==ANN.st){if(zone.stage==='shrink'&&p.alive)say(zone.ph>=4?'zonafinal':'zona');ANN.st=zone.stage;}
+ if(p.alive){if(ANN.al>10&&aliveCount<=10&&aliveCount>5)say('quedan10');else if(ANN.al>5&&aliveCount<=5&&aliveCount>2)say('quedan5');else if(ANN.al>2&&aliveCount===2)say('duelo');}
+ ANN.al=aliveCount;
+ if(p.kills>ANN.k){const now=performance.now()/1000;for(let i=ANN.k;i<p.kills;i++){ANN.streak=now-ANN.lastK<9?ANN.streak+1:1;ANN.lastK=now;}
+  say(ANN.k===0&&p.kills===1?'primera':ANN.streak>=4?'imparable':ANN.streak===3?'triple':ANN.streak===2?'doble':'');ANN.k=p.kills;}}
+function windTick(){const W_=SND.wind;if(!W_||!W_.g)return;const st=mode==='play'&&player?player.state:'';const t=AC.currentTime;
+ const [gv,fv]=st==='plane'?[.32,320]:st==='fall'?[.85,5500]:st==='chute'?[.3,1500]:[0,800];W_.g.gain.setTargetAtTime(gv,t,.25);W_.f.frequency.setTargetAtTime(fv,t,.2);}
 function sfx(kind,vol){if(!AC||vol<.02)return;const B_=SND[kind];
  if(B_&&B_!=='cargando'){if(voices>14&&vol<.5)return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=B_;s.playbackRate.value=MR(.94,1.06);g.gain.value=Math.min(1,vol)*.9;s.connect(g);g.connect(AC.destination);voices++;s.onended=()=>voices--;s.start();return;}
  if(kind==='boom')kind='sn';if(kind==='glass')kind='hit';const t=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;
@@ -1263,7 +1280,7 @@ function fxTick(dt){const tp=tracer.geometry.attributes.position.array,tc=tracer
  sparks.geometry.setDrawRange(0,m);sparks.geometry.attributes.position.needsUpdate=sparks.geometry.attributes.color.needsUpdate=true;
  if(flashT>0){flashT-=dt;if(flashT<=0)flash.visible=false;}
  vigT=Math.max(0,vigT-dt);$('vig').style.opacity=Math.max(vigT*1.6,player&&player.alive&&player.hp<30?.35+.15*Math.sin(time.value*5):0);
- sndTick(dt);dirT=Math.max(0,dirT-dt);{const e=$('ddir');e.style.opacity=Math.min(1,dirT);e.style.transform=`rotate(${(camYaw-dirAng)}rad)`;}
+ sndTick(dt);annTick();if(AC)windTick();dirT=Math.max(0,dirT-dt);{const e=$('ddir');e.style.opacity=Math.min(1,dirT);e.style.transform=`rotate(${(camYaw-dirAng)}rad)`;}
  hitT=Math.max(0,hitT-dt);$('hitm').classList.toggle('on',hitT>0);spreadKick=Math.max(0,spreadKick-dt*2.5);
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;}
  for(const d of dnums){if(d.l<=0)continue;d.l-=dt;d.p.y+=dt*.8;_t.copy(d.p).project(camera);if(_t.z>1||d.l<=0){d.el.style.display='none';continue;}d.el.style.display='block';d.el.style.left=(_t.x*.5+.5)*innerWidth+'px';d.el.style.top=(-_t.y*.5+.5)*innerHeight+'px';d.el.style.opacity=Math.min(1,d.l*2);}}
@@ -1385,7 +1402,7 @@ function showUI(m){$('menu').classList.toggle('hide',m!=='menu');$('hud').classL
 function renderProf(){$('prof').innerHTML=`Nivel <b>${ST.lvl}</b> · ${ST.xp} XP · Monedas <b>${ST.coins}</b> · Victorias <b>${ST.wins}</b>`;}
 function endMatch(win,src,wn){if(mode!=='play')return;mode='end';setAim(false);inp.fire=false;try{document.exitPointerLock&&document.exitPointerLock();}catch(_){}
  const p=player;const place=win?1:p.place;const xp=Math.round(40+p.kills*60+(100-place)*4+(win?300:0));const coins=Math.round(10+p.kills*15+(win?150:0));
- ST.xp+=xp;ST.coins+=coins;if(win)ST.wins++;while(ST.xp>=ST.lvl*500){ST.xp-=ST.lvl*500;ST.lvl++;}save();
+ const lv0=ST.lvl;ST.xp+=xp;ST.coins+=coins;if(win)ST.wins++;while(ST.xp>=ST.lvl*500){ST.xp-=ST.lvl*500;ST.lvl++;}save();vq=[];say(win?'victoria':'eliminado');if(ST.lvl>lv0)say('nivel');
  $('endT').textContent=win?'¡Último en pie!':'Te eliminaron';$('endT').className=win?'win':'';$('eP').textContent='#'+place;$('eK').textContent=p.kills;$('eX').textContent='+'+xp;
  $('endS').textContent=win?`Ganaste la partida contra 99 bots. +${coins} monedas.`:`${src?`Te sacó ${src.name}${wn?' con '+wn:''}`:'La zona te alcanzó'}. +${coins} monedas.`;
  $('again').classList.toggle('hide',NET.on&&!NET.host);$('endWait').classList.toggle('hide',!(NET.on&&!NET.host));
@@ -1404,7 +1421,7 @@ $('resume').onclick=()=>$('set').classList.add('hide');
 $('quit').onclick=()=>{netLeave();mode='menu';hideChars();zoneMesh.visible=false;plane.visible=false;showUI('menu');};
 $('fpsv').classList.toggle('hide',!ST.showFps);
 
-window.FK={heard:(c,k)=>heard(c,k),get hqPool(){return hqPool},myCos,get player(){return player},chars,loot,chests,wins,netHit:(i,d)=>netHit(chars[i],d,"Rifle Tormenta",false),POIS,WP,get zone(){return zone},terrainH,get alive(){return aliveCount},setYaw:(y,p)=>{camYaw=y;camPitch=p;},sim:(sec)=>{let e=null;for(let t=0;t<sec;t+=1/30){try{update(1/30);}catch(x){e=x.stack;break;}}return e;}};
+window.FK={vt:()=>({vb:Object.values(VB).filter(b=>b instanceof AudioBuffer).length,w:!!(SND.wind&&SND.wind.g),q:vq.slice(),vplay,ann:{...ANN},st:player&&player.state}),heard:(c,k)=>heard(c,k),get hqPool(){return hqPool},myCos,get player(){return player},chars,loot,chests,wins,netHit:(i,d)=>netHit(chars[i],d,"Rifle Tormenta",false),POIS,WP,get zone(){return zone},terrainH,get alive(){return aliveCount},setYaw:(y,p)=>{camYaw=y;camPitch=p;},sim:(sec)=>{let e=null;for(let t=0;t<sec;t+=1/30){try{update(1/30);}catch(x){e=x.stack;break;}}return e;}};
 
 // ---------- modo en línea ----------
 const NET={on:false,ws:null,host:false,me:0,code:'',list:[],team:true,pT:0,sT:0,healAt:0,can:false};const lootByU=new Map();let netUid=0;
