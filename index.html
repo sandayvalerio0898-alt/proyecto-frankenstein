@@ -37,9 +37,13 @@ button{font:inherit;color:inherit}
 <div id="load"><div><h1>Proyecto Frankenstein</h1><p id="lmsg">Cargando el motor…</p><div id="lbar"><div id="lfill"></div></div></div></div>
 
 <style>
-#menu{position:fixed;inset:0;z-index:40;display:flex;align-items:center;padding:calc(20px + var(--st)) calc(28px + var(--sr)) calc(20px + var(--sb)) calc(28px + var(--sl));background:linear-gradient(90deg,rgba(8,16,26,.86) 0%,rgba(8,16,26,.55) 45%,rgba(8,16,26,0) 75%)}
-#menu .box{width:min(400px,100%);display:flex;flex-direction:column;gap:12px;max-height:100%;overflow:auto}
-#menu h1{font-size:46px;line-height:1;margin:0;text-shadow:0 3px 18px rgba(0,0,0,.5)}
+#menu{position:fixed;inset:0;z-index:40;display:flex;align-items:center;touch-action:pan-y;padding:calc(20px + var(--st)) calc(28px + var(--sr)) calc(20px + var(--sb)) calc(28px + var(--sl));background:linear-gradient(90deg,rgba(8,16,26,.86) 0%,rgba(8,16,26,.55) 45%,rgba(8,16,26,0) 75%)}
+#menu .box{width:min(820px,100%);display:flex;flex-direction:column;gap:10px;max-height:100%;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.mcols{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.mcol{display:flex;flex-direction:column;gap:10px}
+#menu #shopBtn{background:linear-gradient(180deg,#ffd76a,#e0a800);color:#2a1d00;border:0;font-weight:700}
+@media (max-width:640px) and (orientation:portrait){.mcols{grid-template-columns:1fr}}
+@media (max-height:520px){#menu h1{font-size:30px}#menu .sub{display:none}.big{padding:11px 14px;font-size:19px}.ghost{padding:9px}#menu .box{gap:8px}input[type=text]{padding:8px 10px}.seg button{padding:7px 4px}}
+#menu h1{font-size:40px;line-height:1;margin:0;text-shadow:0 3px 18px rgba(0,0,0,.5)}
 #menu h1 span{color:var(--mango)}
 #menu .sub{color:#b9cad8;margin:-4px 0 4px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -57,16 +61,19 @@ input[type=range]{flex:1;accent-color:var(--mango)}
 #prof b{color:var(--mango)}
 </style>
 <div id="menu" class="hide"><div class="box">
-  <h1>Proyecto<br><span>Frankenstein</span></h1>
+  <h1>Proyecto <span>Frankenstein</span></h1>
   <div class="sub">Battle royale en la isla · 100 jugadores</div>
   <div id="prof"></div>
-  <div class="row"><span class="lbl">Tu nombre</span><input id="nick" type="text" maxlength="14" value="Jugador"></div>
+  <div class="mcols"><div class="mcol">
   <button class="big" id="play">Jugar solo vs 99 bots</button>
-  <button class="ghost" id="shopBtn">Tienda</button>
   <button class="ghost" id="onl" disabled>En línea con amigos (ábrelo desde tu PC)</button>
+  <button class="ghost shopb" id="shopBtn">Tienda</button>
+  </div><div class="mcol">
+  <div class="row"><span class="lbl">Tu nombre</span><input id="nick" type="text" maxlength="14" value="Jugador"></div>
   <div class="row"><span class="lbl">Gráficos</span><div class="seg" id="gfxSeg"><button data-v="baja">Baja</button><button data-v="media">Media</button><button data-v="alta">Alta</button><button data-v="ultra">Ultra</button></div></div>
   <div class="row"><span class="lbl">FPS</span><div class="seg" id="fpsSeg"><button data-v="60">60</button><button data-v="120">120</button></div></div>
   <div class="row"><span class="lbl">Sensibilidad</span><input type="range" id="sens" min="0.4" max="2.5" step="0.05" value="1"></div>
+  </div></div>
 </div></div>
 
 <style>
@@ -152,7 +159,7 @@ body.scoped #ctl{z-index:11}
 #joyHint{position:absolute;left:calc(70px + var(--sl));bottom:calc(60px + var(--sb));width:110px;height:110px;border-radius:50%;border:2px dashed rgba(255,255,255,.18)}
 /* overlays */
 .ov{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(5,12,20,.7);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
-.card{background:#10243a;border:1px solid #2b4560;border-radius:18px;padding:22px 26px;width:min(420px,90vw);display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
+.card{touch-action:pan-y;-webkit-overflow-scrolling:touch;background:#10243a;border:1px solid #2b4560;border-radius:18px;padding:22px 26px;width:min(420px,90vw);display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
 .card h2{margin:0;font-size:34px;line-height:1}
 #endT.win{color:var(--mango)}
 .stats{display:flex;gap:10px}
