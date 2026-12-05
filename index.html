@@ -1264,7 +1264,7 @@ const HQN=22,HQR=48;const HATGEO=(()=>{const P=[];const ni=g=>{P.push(g.toNonInd
 let hqTpl=null,hqClip=null,rifleGeo=null,rifleMat=null;const LONG={1:.82,2:1,4:1.18};const hqPool=[];let hqGunGeo=null,hqGunMat=null;
 
 // ---------- modelos 3D de Higgsfield (armas, carro, cofre, balas, botiquín) ----------
-const WFILE={0:'m_pistola',3:'m_escopeta',4:'m_sniper',5:'m_rpg'},WLEN={0:.27,3:.98,4:1.24,5:1.18},WGRIP={0:[.6,-.2],3:[.32,0],4:[.48,0],5:[.5,-.3]};
+const WFILE={0:'m_pistola',1:'m_smg',3:'m_escopeta',4:'m_sniper',5:'m_rpg'},WLEN={0:.27,1:.66,3:.98,4:1.24,5:1.18},WGRIP={0:[.6,-.2],1:[.22,.1],3:[.32,0],4:[.48,0],5:[.5,-.3]};
 const WMOD={};let CH_PIV={y:.46,z:-.28};
 async function loadB64(n){const m=await import(new URL(n+'.js',location.href).href);const b=Uint8Array.from(atob(m.default),ch=>ch.charCodeAt(0));return new GLTFLoader().parseAsync(b.buffer,'');}
 function firstMesh(g){let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});return me;}
