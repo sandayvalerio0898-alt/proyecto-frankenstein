@@ -1051,7 +1051,7 @@ function physics(c,dt){
   const g=groundAt(c.x,c.z,c.y+30);if(c.y<=g){c.y=g;c.state='ground';c.vy=0;c.ry=c.y;if(!c.weps[0]&&!c.weps[1]){c.weps[0]={t:0,mag:12};c.ammo.l+=24;c.cur=0;}if(c===player){toastMsg('Aterrizaste con una pistola. ¡Busca mejores armas!',2);}}return;}
  if(c.vault){vaultTick(c,dt);return;}
  const w=c.weps[c.cur];const water=terrainH(c.x,c.z)<-.9;
- let sp=c.isBot?5.5:6.1;if(c.crouch)sp=2.6;if(c.prone)sp=1.2;if(c.aiming)sp=Math.min(sp,3.4);if(c.healT>0)sp=2;if(water)sp=2.8;
+ let sp=c.isBot?5.5:6.1;if(c.crouch)sp=2.6;if(c.prone)sp=1.75;if(c.aiming)sp=Math.min(sp,3.4);if(c.healT>0)sp=2;if(water)sp=2.8;
  const L=Math.hypot(c.ix,c.iz),mx=L>1?c.ix/L:c.ix,mz=L>1?c.iz/L:c.iz;const acc=c.onGround?14:3;
  c.vx=lerp(c.vx,mx*sp,Math.min(1,dt*acc));c.vz=lerp(c.vz,mz*sp,Math.min(1,dt*acc));
  if(c.wantJump&&c.onGround&&!water){if(c.prone){c.prone=false;if(c===player){inp.prone=false;$('bProne').classList.remove('on');}}else{c.vy=5.6;c.onGround=false;c.crouch=false;if(c===player){inp.crouch=false;$('bCrouch').classList.remove('on');}}}c.wantJump=false;
@@ -1147,7 +1147,8 @@ async function loadHQ(){try{const mod=await import(new URL('char.js',location.hr
   for(let k=0;k<HQN;k++){const s=SkeletonUtils.clone(hqTpl);const mixer=new THREE.AnimationMixer(s);const act=mixer.clipAction(hqClip);act.play();act.setEffectiveWeight(0);
    const B={};s.traverse(o=>{if(o.isBone)B[o.name]=o;});const gun=new THREE.Mesh(hqGunGeo,hqGunMat.clone());gun.castShadow=true;gun.visible=false;scene.add(gun);const rif=rifleGeo?new THREE.Mesh(rifleGeo,rifleMat.clone()):null;if(rif){rif.castShadow=true;rif.visible=false;scene.add(rif);}const rpg=new THREE.Mesh(RPG_GEO,new THREE.MeshStandardMaterial({color:'#5a6b3a',roughness:.5,metalness:.3}));rpg.castShadow=true;rpg.visible=false;scene.add(rpg);
    s.visible=false;scene.add(s);const hat=new THREE.Mesh(HATGEO,new THREE.MeshStandardMaterial({roughness:.6}));hat.castShadow=true;hat.visible=false;scene.add(hat);
-   hqPool.push({s,mixer,act,B,c:null,gun,rif,rpg,gunP:gun,hat,w:0,gs:null});}
+   const rest=Object.values(B).map(b=>[b,b.quaternion.clone(),b.position.clone()]);
+   hqPool.push({s,mixer,act,B,c:null,gun,rif,rpg,gunP:gun,hat,w:0,gs:null,rest});}
   window.FK&&(window.FK.hq=hqPool);
  }catch(e){console.warn('Modelo HQ no cargó',e);}}
 const _a3=new THREE.Vector3(),_b3=new THREE.Vector3(),_hq1=new THREE.Quaternion(),_hq2=new THREE.Quaternion(),_hqp=new THREE.Quaternion(),_ax=new THREE.Vector3();
@@ -1169,7 +1170,7 @@ function updateHQ(dt){for(const h of hqPool){if(h.hat&&!h.c)h.hat.visible=false;
  {const gs=(c.cos&&c.cos[3])||'';if(h.gs!==gs){h.gs=gs;for(const m of [h.gunP,h.rif,h.rpg]){if(!m)continue;const base=m===h.rpg?'#5a6b3a':m===h.rif?'#ffffff':'#2b2b2b';m.material.color.set(gs||base);m.material.emissive.set(gs==='#ffcf4a'?'#5a3d00':'#000000');m.material.metalness=gs==='#ffcf4a'?.85:(m===h.rif?.35:.5);}}
  h.gunP.scale.setScalar(1);const wt=c.weps[c.cur]?c.weps[c.cur].t:-1;const want=wt===5?h.rpg:(h.rif&&LONG[wt])?h.rif:h.gunP;if(want!==h.gun){h.gun.visible=false;h.gun=want;}if(h.rif&&want===h.rif)h.rif.scale.setScalar(LONG[wt]);}
  const dead=!c.alive,fall=dead?Math.min(1,c.dieT*2.5):0,ff=c.state==='fall',ch=c.state==='chute',air=ff||ch,pr=air?0:(c.prA||0),mv=dead||air?0:Math.min(1,c.move/5.5),cr=air?0:(c.crA||0)*(1-pr),gun=!!c.weps[c.cur]&&!dead&&!air;
- h.w=lerp(h.w,mv>.15&&pr<.5?1:0,Math.min(1,dt*8));h.act.setEffectiveWeight(h.w*(1-cr*.7));h.act.timeScale=clamp(c.move/5.2,.6,1.4);h.mixer.update(dt);
+ h.w=lerp(h.w,mv>.15&&pr<.5?1:0,Math.min(1,dt*8));h.act.setEffectiveWeight(h.w*(1-cr*.7));h.act.timeScale=clamp(c.move/5.2,.6,1.4);for(const r of h.rest){r[0].quaternion.copy(r[1]);r[0].position.copy(r[2]);}h.mixer.update(dt);
  const sy0=Math.sin(c.yaw),cy0=Math.cos(c.yaw);h.s.position.set(c.x-sy0*.85*pr,(c.ry??c.y)+fall*.12+pr*.16+(ff?.6:0),c.z-cy0*.85*pr);h.s.rotation.set(ff?1.25:-fall*1.45+pr*1.5,c.yaw,0,'YXZ');h.s.updateMatrixWorld(true);
  const B=h.B,sy=Math.sin(c.yaw),cy=Math.cos(c.yaw),p=dead?0:c.pitch;_f.set(sy,0,cy);_r.set(-cy,0,sy);
  if(dead){h.gun.visible=false;continue;}
@@ -1179,12 +1180,14 @@ function updateHQ(dt){for(const h of hqPool){if(h.hat&&!h.c)h.hat.visible=false;
  if(ch){aimBone(B.LeftArm,B.LeftForeArm,comb(.05,.9,.4),1);aimBone(B.LeftForeArm,B.LeftHand,comb(0,1,.1),1);aimBone(B.RightArm,B.RightForeArm,comb(.05,.9,-.4),1);aimBone(B.RightForeArm,B.RightHand,comb(0,1,-.1),1);
   const sw=Math.sin(time.value*2.2)*.15;aimBone(B.LeftUpLeg,B.LeftLeg,comb(.15+sw,-1,.06),1);aimBone(B.RightUpLeg,B.RightLeg,comb(-.05-sw,-1,-.06),1);aimBone(B.LeftLeg,B.LeftFoot,comb(-.15,-1,0),1);aimBone(B.RightLeg,B.RightFoot,comb(-.1,-1,0),1);
   if(B.RightHand){h.gun.visible=false;h.gun=h.gunP;B.RightHand.getWorldPosition(h.gun.position);h.gun.quaternion.copy(B.RightHand.getWorldQuaternion(_hq2));h.gun.rotateX(Math.PI/2);h.gun.scale.setScalar(.7);h.gun.visible=true;}continue;}
- if(pr>.05){const cw=Math.sin(c.phase*1.5)*.25*Math.min(1,c.move/1.2);
-  aimBone(B.LeftUpLeg,B.LeftLeg,comb(-1,-.12,.2+cw),pr);aimBone(B.RightUpLeg,B.RightLeg,comb(-1,-.12,-.2+cw),pr);aimBone(B.LeftLeg,B.LeftFoot,comb(-1,-.05,.15),pr);aimBone(B.RightLeg,B.RightFoot,comb(-1,-.05,-.15),pr);
+ if(pr>.05){const mvp=Math.min(1,Math.hypot(c.vx||0,c.vz||0)/1.2);c.crawl=(c.crawl||0)+dt*(1.5+mvp*5.5);const cw=Math.sin(c.crawl)*mvp,cl=Math.max(0,cw),cr_=Math.max(0,-cw);
+  aimBone(B.LeftUpLeg,B.LeftLeg,comb(-1+cl*.55,-.12,.32+cl*.35),pr);aimBone(B.RightUpLeg,B.RightLeg,comb(-1+cr_*.55,-.12,-.32-cr_*.35),pr);
+  aimBone(B.LeftLeg,B.LeftFoot,comb(-1+cl*.4,cl*.75,.15),pr);aimBone(B.RightLeg,B.RightFoot,comb(-1+cr_*.4,cr_*.75,-.15),pr);
+  if(mvp>.1){_ax.copy(_f);rotWorld(B.Spine01,_ax,cw*.12);}
   rotWorld(B.neck,_r,1.15*pr);
-  if(gun){const P=D(sy0,Math.sin(p)*.5,cy0).normalize();_f.copy(P);aimBone(B.RightArm,B.RightForeArm,comb(.45,-.8,-.35),pr);aimBone(B.RightForeArm,B.RightHand,comb(1,.02,.12),pr);aimBone(B.LeftArm,B.LeftForeArm,comb(.6,-.75,.3),pr);aimBone(B.LeftForeArm,B.LeftHand,comb(.85,.02,-.45),pr);_f.set(sy0,0,cy0);
+  if(gun){const P=D(sy0,Math.sin(p)*.5,cy0).normalize();_f.copy(P);aimBone(B.RightArm,B.RightForeArm,comb(.45+cl*.25,-.8,-.35),pr);aimBone(B.RightForeArm,B.RightHand,comb(1,.02,.12),pr);aimBone(B.LeftArm,B.LeftForeArm,comb(.6,-.75,.3),pr);aimBone(B.LeftForeArm,B.LeftHand,comb(.85,.02,-.45),pr);_f.set(sy0,0,cy0);
    B.RightHand.getWorldPosition(h.gun.position);h.gun.rotation.set(-p*.5,c.yaw,0,'YXZ');h.gun.visible=true;}
-  else{aimBone(B.LeftArm,B.LeftForeArm,comb(.5,-.85,.4),pr);aimBone(B.LeftForeArm,B.LeftHand,comb(.9,0,-.3),pr);aimBone(B.RightArm,B.RightForeArm,comb(.5,-.85,-.4),pr);aimBone(B.RightForeArm,B.RightHand,comb(.9,0,.3),pr);h.gun.visible=false;}
+  else{aimBone(B.LeftArm,B.LeftForeArm,comb(.5+cr_*.5,-.85,.4),pr);aimBone(B.LeftForeArm,B.LeftHand,comb(.9,cr_*.2,-.3+cr_*.2),pr);aimBone(B.RightArm,B.RightForeArm,comb(.5+cl*.5,-.85,-.4),pr);aimBone(B.RightForeArm,B.RightHand,comb(.9,cl*.2,.3-cl*.2),pr);h.gun.visible=false;}
   if(pr>.6)continue;}
  const idle=1-h.w;
  // agacharse
@@ -1258,7 +1261,7 @@ function updateCamera(dt){const p=player;const w=curW();
  let head=new THREE.Vector3(),dist=3.4,side=.62,fov=72;
  if(p.state==='plane'){head.copy(plane.position);dist=34;side=0;fov=70;}
  else if(p.state==='fall'||p.state==='chute'){head.set(p.x,p.y+(p.state==='chute'?1.8:1),p.z);dist=p.state==='chute'?6.5:5.5;side=0;}
- else{head.set(p.x,(p.ry??p.y)+(p.prone?.6:p.crouch?1.25:1.62),p.z);if(p.prone){dist=2.9;}if(!p.alive){dist=6;side=0;}
+ else{head.set(p.x,(p.ry??p.y)+(p.prone?.6:p.crouch?1.25:1.62),p.z);if(p.prone){dist=2.9;head.y+=Math.abs(Math.sin(p.crawl||0))*.04*Math.min(1,Math.hypot(p.vx,p.vz)/1.2);}if(!p.alive){dist=6;side=0;}
   if(inp.aim&&p.alive){if(w&&w.scope){dist=.1;side=0;fov=18;}else{dist=1.9;side=.55;fov=50;}}}
  camMode=inp.aim&&w&&w.scope&&p.state==='ground'&&p.alive?'scope':'tp';
  const want=head.clone().addScaledVector(dir,-dist).addScaledVector(right,side);
